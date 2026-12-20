@@ -13,7 +13,16 @@ const SEAT_LABEL: Record<Seat["kind"], string> = {
  * Driver = black with initial · paid = tarmac · sponsored = go with initial · open = dashed concrete.
  * The seat map comes from the API (ride.seats); this only draws it.
  */
-export function SeatRow({ seats, className }: { seats: Seat[]; className?: string }) {
+export function SeatRow({
+  seats,
+  className,
+  heroClaimIndex,
+}: {
+  seats: Seat[];
+  className?: string;
+  /** Landing hero only: this sponsored seat starts open and plays the claim animation on load. */
+  heroClaimIndex?: number;
+}) {
   return (
     <ul className={cn("flex flex-wrap gap-1.5", className)} aria-label="Seats in this car">
       {seats.map((seat, i) => (
@@ -25,7 +34,8 @@ export function SeatRow({ seats, className }: { seats: Seat[]; className?: strin
             "grid size-9 place-items-center rounded-[6px] text-[20px] leading-none font-bold font-stretch-110%",
             seat.kind === "driver" && "bg-road text-white",
             seat.kind === "paid" && "bg-tarmac",
-            seat.kind === "sponsored" && "seat-claimed bg-go text-white",
+            seat.kind === "sponsored" &&
+              (i === heroClaimIndex ? "hero-seat-claim border-2 border-go bg-go text-white" : "seat-claimed bg-go text-white"),
             seat.kind === "open" && "border-2 border-dashed border-road bg-concrete",
           )}
         >

@@ -218,7 +218,8 @@
   background: repeating-linear-gradient(-45deg, #000 0 12px, #f7c600 12px 24px);
 }
 
-/* Motion: seat claim (150ms) and one hero entrance. Nothing else moves. */
+/* Motion: seat claim (150ms) and the one landing-hero animation. Nothing else moves.
+   With reduced motion, elements simply render in their final state. */
 @keyframes seat-claim {
   from {
     transform: scale(0.6);
@@ -227,22 +228,47 @@
     transform: scale(1);
   }
 }
-@keyframes hero-rise {
+/* Hero: an open seat (dashed concrete) is claimed: fills go with "T" and scales up in 150ms. */
+@keyframes hero-seat-claim {
+  0% {
+    background-color: #ecede8;
+    border-color: #000;
+    border-style: dashed;
+    color: transparent;
+    transform: scale(1);
+  }
+  1% {
+    background-color: #0e8a5f;
+    border-color: #0e8a5f;
+    border-style: solid;
+    color: #fff;
+    transform: scale(0.6);
+  }
+  100% {
+    background-color: #0e8a5f;
+    border-color: #0e8a5f;
+    border-style: solid;
+    color: #fff;
+    transform: scale(1);
+  }
+}
+@keyframes hero-caption {
   from {
     opacity: 0;
-    transform: translateY(12px);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
   .seat-claimed {
     animation: seat-claim 150ms ease-out;
   }
-  .hero-rise {
-    animation: hero-rise 500ms ease-out both;
+  .hero-seat-claim {
+    animation: hero-seat-claim 150ms ease-out 1000ms both;
+  }
+  .hero-caption {
+    animation: hero-caption 200ms ease-out 1250ms both;
   }
 }
 [data-slot="dialog-content"],

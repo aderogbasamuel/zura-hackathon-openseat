@@ -19,10 +19,11 @@ export function Nav() {
 
   return (
     <header className="sticky top-0 z-40 border-b-2 border-road bg-background">
-      <nav className="mx-auto flex h-16 max-w-3xl items-center gap-1 px-4">
+      <nav className="mx-auto flex h-16 max-w-6xl items-center gap-1 px-4">
         <Link href="/" className="mr-2 flex h-11 items-center gap-2 rounded-[10px]" aria-label="OpenSeat home">
-          <span aria-hidden className="grid size-7 place-items-center rounded-[6px] border-2 border-road bg-danfo" />
-          <span className="type-display hidden text-[20px] sm:inline">OpenSeat</span>
+          {/* Wordmark. On narrow screens with the logged-in links, a seat mark stands in for it. */}
+          <span aria-hidden className={cn("size-7 rounded-[6px] border-2 border-road bg-danfo", user ? "sm:hidden" : "hidden")} />
+          <span className={cn("type-display text-[22px]", user && "hidden sm:inline")}>OpenSeat</span>
         </Link>
         {links
           .filter((l) => l.show)
