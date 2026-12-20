@@ -3,7 +3,8 @@ backend/.venv/
 __pycache__/
 *.pyc
 .pytest_cache/
-backend/openseat.db
+*.db
+*.sqlite3
 backend/instance/
 backend/uploads/*
 !backend/uploads/.gitkeep
@@ -14,7 +15,7 @@ backend/uploads/*
 !.env.example
 
 # Frontend (also covered by frontend/.gitignore)
-frontend/node_modules/
+node_modules/
 frontend/.next/
 
 # OS / editor

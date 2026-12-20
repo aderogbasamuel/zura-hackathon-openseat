@@ -1,6 +1,8 @@
 // Thin fetch wrapper. All business logic lives in Flask; this only moves JSON.
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+// Set in frontend/.env.local locally and in the Vercel project settings in production.
+// NEXT_PUBLIC_* values are baked in at build time, so redeploy after changing it.
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/+$/, "");
 const TOKEN_KEY = "openseat_token";
 
 export function getToken(): string | null {
@@ -33,6 +35,9 @@ export async function api<T>(
   path: string,
   options: { method?: string; body?: unknown } = {},
 ): Promise<T> {
+  if (!API_URL) {
+    throw new ApiError("The app isn't configured: NEXT_PUBLIC_API_URL is not set.", 0);
+  }
   const headers: Record<string, string> = {};
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;

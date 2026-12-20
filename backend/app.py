@@ -28,12 +28,27 @@ def _enable_sqlite_immediate_transactions(engine):
         conn.exec_driver_sql("BEGIN IMMEDIATE")
 
 
+def database_url():
+    """DATABASE_URL from the environment, else the local SQLite file."""
+    url = os.environ.get("DATABASE_URL") or "sqlite:///" + os.path.join(BASE_DIR, "openseat.db")
+    # Render/Heroku hand out postgres://, which SQLAlchemy 2 rejects; it needs postgresql://.
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://"):]
+    return url
+
+
+def frontend_origins():
+    """FRONTEND_ORIGIN is comma-separated, e.g. "https://openseat.vercel.app,http://localhost:3000"."""
+    raw = os.environ.get("FRONTEND_ORIGIN") or "http://localhost:3000"
+    # Browsers send Origin without a trailing slash, so strip any that were pasted in.
+    return [o.strip().rstrip("/") for o in raw.split(",") if o.strip()]
+
+
 def create_app(config=None):
+    """App factory. Gunicorn: gunicorn "app:create_app()" --bind 0.0.0.0:$PORT"""
     app = Flask(__name__)
     app.config.update(
-        SQLALCHEMY_DATABASE_URI=os.environ.get(
-            "DATABASE_URL", "sqlite:///" + os.path.join(BASE_DIR, "openseat.db")
-        ),
+        SQLALCHEMY_DATABASE_URI=database_url(),
         JWT_SECRET_KEY=os.environ.get(
             "JWT_SECRET_KEY", "dev-only-openseat-secret-change-me-in-production-0123456789"
         ),
@@ -43,7 +58,7 @@ def create_app(config=None):
     if config:
         app.config.update(config)
 
-    CORS(app, resources={r"/api/*": {"origins": os.environ.get("FRONTEND_ORIGIN", "http://localhost:3000")}})
+    CORS(app, resources={r"/api/*": {"origins": frontend_origins()}})
     db.init_app(app)
 
     jwt = JWTManager(app)
