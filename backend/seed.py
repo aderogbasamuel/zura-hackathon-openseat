@@ -108,8 +108,17 @@ def seed(app):
 if __name__ == "__main__":
     from app import create_app
 
-    seed(create_app())
-    print("Seeded. Demo logins (password demo1234):")
+    from models import Booking, Checkin, Message
+    from routes.common import event_sponsored_seats_left
+
+    app = create_app()
+    seed(app)
+    with app.app_context():
+        fest = Event.query.filter_by(title="Lagos Tech Fest").one()
+        print(f"Database reset. Lagos Tech Fest: {event_sponsored_seats_left(fest)} sponsored seats left; "
+              f"bookings {Booking.query.count()}, messages {Message.query.count()}, "
+              f"check-ins {Checkin.query.count()}.")
+    print("Demo logins (password demo1234):")
     print("  rider   tolu@openseat.test")
     print("  driver  kemi@openseat.test")
     print("  sponsor sponsor@openseat.test")

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { api, getToken, setToken, type User } from "@/lib/api";
 
 interface AuthState {
@@ -55,8 +55,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+const noopSubscribe = () => () => {};
+
 export function useAuth(): AuthState {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
-  return ctx;
+  // Until this component has hydrated, report "loading" so its first client render
+  // matches the server HTML. Otherwise a Suspense boundary that hydrates after the
+  // auth state settles (e.g. logged-out visitor) throws a hydration mismatch.
+  const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  return hydrated ? ctx : { ...ctx, user: null, loading: true };
 }

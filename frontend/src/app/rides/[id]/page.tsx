@@ -40,10 +40,11 @@ export default function RidePage() {
       .catch((e) => setError(errorMessage(e)));
   }, [user, id]);
 
-  // The chat poll reports the current status; refetch the ride when it changes.
+  // The chat poll reports the current status. Refetch the ride when the status changes or a
+  // system message arrives (e.g. "Tolu joined the ride"), so profile cards stay current.
   const onStatus = useCallback(
-    (status: RideStatus) => {
-      if (ride && status !== ride.status) loadRide();
+    (status: RideStatus, sawSystemMessage: boolean) => {
+      if (ride && (status !== ride.status || sawSystemMessage)) loadRide();
     },
     [ride, loadRide],
   );
@@ -122,7 +123,15 @@ export default function RidePage() {
   );
 }
 
-function Chat({ rideId, myId, onStatus }: { rideId: number; myId: number; onStatus: (s: RideStatus) => void }) {
+function Chat({
+  rideId,
+  myId,
+  onStatus,
+}: {
+  rideId: number;
+  myId: number;
+  onStatus: (s: RideStatus, sawSystemMessage: boolean) => void;
+}) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
@@ -139,12 +148,13 @@ function Chat({ rideId, myId, onStatus }: { rideId: number; myId: number; onStat
       const r = await api<{ messages: Message[]; status: RideStatus }>(
         `/api/rides/${rideId}/messages?after_id=${lastId.current}`,
       );
+      const isFirstLoad = lastId.current === 0;
       const fresh = r.messages.filter((m) => m.id > lastId.current);
       if (fresh.length) {
         lastId.current = fresh[fresh.length - 1].id;
         setMessages((prev) => [...prev, ...fresh]);
       }
-      onStatusRef.current(r.status);
+      onStatusRef.current(r.status, !isFirstLoad && fresh.some((m) => m.is_system));
     } catch {
       // transient poll errors are ignored; the next poll retries
     }
