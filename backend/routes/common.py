@@ -200,7 +200,17 @@ def ride_dict(ride, viewer=None):
         and bool(qualifying_sponsorships(ride.event, ride.cost_per_seat)),
         "is_my_ride": viewer is not None and viewer.id == ride.driver_id,
         "my_booking": booking_dict(mine) if mine else None,
+        # Seat map for the SeatRow UI: driver, then each booking, then open seats.
+        "seats": (
+            [{"kind": "driver", "initial": _initial(ride.driver)}]
+            + [{"kind": b.seat_type, "initial": _initial(b.rider)} for b in ride.bookings]
+            + [{"kind": "open", "initial": None}] * max(seats_left, 0)
+        ),
     }
+
+
+def _initial(user):
+    return user.name[:1].upper() if user.name else None
 
 
 def ride_detail_dict(ride, viewer):

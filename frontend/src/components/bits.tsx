@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BadgeCheckIcon, Loader2Icon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { BadgeCheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { ProfileCard } from "@/lib/api";
 import { STATUS_LABEL } from "@/lib/format";
@@ -13,18 +12,15 @@ export function Page({ children, className }: { children: React.ReactNode; class
 }
 
 export function Loading() {
-  return (
-    <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted-foreground">
-      <Loader2Icon className="size-4 animate-spin" /> Loading…
-    </div>
-  );
+  return <p className="py-16 text-center text-tarmac">Loading…</p>;
 }
 
+/** Plain surface on concrete, no border. Tells people what to do next. */
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed px-4 py-10 text-center">
-      <p className="font-medium">{title}</p>
-      {children && <div className="mt-1 text-sm text-muted-foreground">{children}</div>}
+    <div className="rounded-[16px] bg-concrete px-5 py-8 text-center">
+      <h3 className="text-[20px]">{title}</h3>
+      {children && <div className="mx-auto mt-1 max-w-[60ch] text-tarmac">{children}</div>}
     </div>
   );
 }
@@ -32,7 +28,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 export function LoginPrompt({ message = "Log in to continue." }: { message?: string }) {
   return (
     <EmptyState title={message}>
-      <Button className="mt-3" nativeButton={false} render={<Link href="/login" />}>
+      <Button className="mt-4" nativeButton={false} render={<Link href="/login" />}>
         Log in
       </Button>
     </EmptyState>
@@ -40,14 +36,15 @@ export function LoginPrompt({ message = "Log in to continue." }: { message?: str
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  scheduled: "bg-sky-100 text-sky-800",
-  in_progress: "bg-amber-100 text-amber-800",
-  completed: "bg-emerald-100 text-emerald-800",
+  scheduled: "bg-concrete",
+  in_progress: "bg-danfo",
+  completed: "bg-go",
 };
 
+/** scheduled = concrete, in progress = danfo, completed = go. Black text passes AA on all three. */
 export function StatusPill({ status }: { status: string }) {
   return (
-    <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium", STATUS_STYLE[status])}>
+    <span className={cn("inline-flex h-8 items-center rounded-full px-3 text-sm font-bold text-road font-stretch-110%", STATUS_STYLE[status])}>
       {STATUS_LABEL[status] ?? status}
     </span>
   );
@@ -55,28 +52,47 @@ export function StatusPill({ status }: { status: string }) {
 
 export function VerifiedBadge() {
   return (
-    <Badge variant="secondary" className="gap-1 bg-emerald-50 text-emerald-700">
-      <BadgeCheckIcon className="size-3" /> Verified
-    </Badge>
+    <span className="inline-flex h-7 items-center gap-1 rounded-full bg-concrete px-2.5 text-sm font-bold text-road">
+      <BadgeCheckIcon className="size-4" aria-hidden /> Verified
+    </span>
   );
 }
 
-export function Person({ person, label }: { person: ProfileCard; label?: string }) {
+/** A pill for sponsored / positive states: go fill, black text (AA at 14px). */
+export function GoPill({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex h-7 items-center rounded-full bg-go px-3 text-sm font-bold text-road font-stretch-110%">
+      {children}
+    </span>
+  );
+}
+
+export function MentorTag({ tag }: { tag: string }) {
+  return <p className="text-tarmac">&ldquo;{tag}&rdquo;</p>;
+}
+
+export function Person({
+  person,
+  label,
+  showMentorTag = true,
+}: {
+  person: ProfileCard;
+  label?: string;
+  showMentorTag?: boolean;
+}) {
   return (
     <div className="flex items-start gap-3">
-      <div className="grid size-10 shrink-0 place-items-center rounded-full bg-primary/10 font-semibold text-primary">
+      <div className="grid size-11 shrink-0 place-items-center rounded-full bg-road text-lg font-bold text-white font-stretch-110%">
         {person.name.charAt(0)}
       </div>
-      <div className="min-w-0 space-y-0.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-medium">{person.name}</span>
+      <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <h3 className="text-base">{person.name}</h3>
           {person.verified && <VerifiedBadge />}
-          {label && <span className="text-xs text-muted-foreground">· {label}</span>}
+          {label && <span className="text-sm text-tarmac">{label}</span>}
         </div>
-        {person.occupation && <p className="text-sm text-muted-foreground">{person.occupation}</p>}
-        {person.mentor_tag && (
-          <p className="text-sm text-violet-700">💬 {person.mentor_tag}</p>
-        )}
+        {person.occupation && <p className="text-sm text-tarmac">{person.occupation}</p>}
+        {showMentorTag && person.mentor_tag && <MentorTag tag={person.mentor_tag} />}
       </div>
     </div>
   );

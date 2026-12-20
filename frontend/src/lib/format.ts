@@ -27,12 +27,12 @@ export function lagosLocalToUtcIso(local: string): string {
   return new Date(`${local}:00+01:00`).toISOString().replace(".000Z", "Z");
 }
 
-export const CATEGORY_STYLE: Record<string, string> = {
-  tech: "from-sky-500 to-indigo-500",
-  careers: "from-emerald-500 to-teal-600",
-  training: "from-amber-500 to-orange-500",
-  exam: "from-rose-500 to-pink-600",
-  outreach: "from-violet-500 to-purple-600",
+export const CATEGORY_LABEL: Record<string, string> = {
+  tech: "Tech",
+  careers: "Careers",
+  training: "Training",
+  exam: "Exam",
+  outreach: "Outreach",
 };
 
 export const STATUS_LABEL: Record<string, string> = {

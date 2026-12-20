@@ -18,34 +18,34 @@ export function Nav() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/90 backdrop-blur">
-      <nav className="mx-auto flex max-w-3xl items-center gap-1 px-4 py-2.5">
-        <Link href="/" className="mr-2 flex items-center gap-1.5 font-semibold tracking-tight">
-          <span className="grid size-6 place-items-center rounded-md bg-primary text-xs font-bold text-primary-foreground">
-            O
-          </span>
-          <span className="hidden sm:inline">OpenSeat</span>
+    <header className="sticky top-0 z-40 border-b-2 border-road bg-background">
+      <nav className="mx-auto flex h-16 max-w-3xl items-center gap-1 px-4">
+        <Link href="/" className="mr-2 flex h-11 items-center gap-2 rounded-[10px]" aria-label="OpenSeat home">
+          <span aria-hidden className="grid size-7 place-items-center rounded-[6px] border-2 border-road bg-danfo" />
+          <span className="type-display hidden text-[20px] sm:inline">OpenSeat</span>
         </Link>
         {links
           .filter((l) => l.show)
-          .map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className={cn(
-                "rounded-md px-2 py-1 text-sm text-muted-foreground hover:text-foreground",
-                pathname.startsWith(l.href) && "bg-muted font-medium text-foreground",
-              )}
-            >
-              {l.label}
-            </Link>
-          ))}
+          .map((l) => {
+            const active = pathname.startsWith(l.href);
+            return (
+              <Link
+                key={l.href}
+                href={l.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex h-11 items-center rounded-[10px] px-3 font-bold text-road font-stretch-110%",
+                  active ? "bg-danfo" : "hover:bg-concrete",
+                )}
+              >
+                {l.label}
+              </Link>
+            );
+          })}
         <div className="ml-auto flex items-center gap-2">
           {loading ? null : user ? (
             <>
-              <span className="hidden text-sm text-muted-foreground sm:inline">
-                {user.name.split(" ")[0]}
-              </span>
+              <span className="hidden text-sm text-tarmac sm:inline">{user.name.split(" ")[0]}</span>
               <Button
                 size="sm"
                 variant="outline"

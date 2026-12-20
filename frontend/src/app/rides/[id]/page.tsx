@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { ClockIcon, MapPinIcon, SendIcon, StarIcon } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState, Loading, LoginPrompt, Page, Person, StatusPill } from "@/components/bits";
+import { SeatLegend, SeatRow } from "@/components/seat-row";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 
 const POLL_MS = 3000;
 const STATUS_BUTTON: Record<string, string> = { in_progress: "Start ride", completed: "Complete ride" };
+const STATUS_TOAST: Record<string, string> = { in_progress: "Ride started", completed: "Ride completed" };
 
 export default function RidePage() {
   const { id } = useParams<{ id: string }>();
@@ -57,6 +59,7 @@ export default function RidePage() {
         method: "PATCH",
         body: { status: ride.next_status },
       });
+      toast.success(STATUS_TOAST[r.ride.status] ?? "Ride updated");
       setRide(r.ride);
     } catch (e) {
       toast.error(errorMessage(e));
@@ -67,35 +70,36 @@ export default function RidePage() {
 
   if (authLoading) return <Page><Loading /></Page>;
   if (!user) return <Page><LoginPrompt message="Log in to see this ride." /></Page>;
-  if (error) return <Page><EmptyState title="Can't open this ride">{error}</EmptyState></Page>;
+  if (error) return <Page><EmptyState title="You can't open this ride">{error}</EmptyState></Page>;
   if (!ride) return <Page><Loading /></Page>;
 
   return (
-    <Page className="space-y-4">
-      <section className="space-y-3 rounded-2xl border bg-background p-5">
-        <div className="flex items-center justify-between gap-2">
-          <Link href={`/events/${ride.event.id}`} className="text-sm text-muted-foreground hover:underline">
+    <Page className="space-y-6">
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Link href={`/events/${ride.event.id}`} className="inline-flex h-11 items-center font-bold text-road underline underline-offset-4">
             {ride.event.title}
           </Link>
           <StatusPill status={ride.status} />
         </div>
-        <h1 className="text-xl font-bold tracking-tight">Ride from {ride.pickup_area}</h1>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-          <span className="flex items-center gap-1"><ClockIcon className="size-4" />{formatDateTime(ride.departs_at)}</span>
-          <span className="flex items-center gap-1"><MapPinIcon className="size-4" />To {ride.event.venue}, {ride.event.area}</span>
+        <h1 className="text-[40px] sm:text-[64px]">Ride from {ride.pickup_area}</h1>
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-tarmac">
+          <span className="flex items-center gap-1.5"><ClockIcon className="size-4" aria-hidden />{formatDateTime(ride.departs_at)}</span>
+          <span className="flex items-center gap-1.5"><MapPinIcon className="size-4" aria-hidden />To {ride.event.venue}, {ride.event.area}</span>
+        </div>
+        <div className="space-y-2">
+          <SeatRow seats={ride.seats} />
+          <SeatLegend />
         </div>
         {ride.my_booking && (
-          <p className="text-sm">
-            Your seat:{" "}
-            {ride.my_booking.seat_type === "sponsored" ? (
-              <span className="font-medium text-emerald-700">Sponsored — free for you 🎉</span>
-            ) : (
-              <span className="font-medium">Paid {naira(ride.my_booking.amount_naira)}</span>
-            )}
+          <p className="text-road">
+            {ride.my_booking.seat_type === "sponsored"
+              ? "Your seat is sponsored. This ride is free for you."
+              : `You paid ${naira(ride.my_booking.amount_naira)} for your seat.`}
           </p>
         )}
         {ride.next_status && (
-          <Button className="h-10 w-full" disabled={updating} onClick={advance}>
+          <Button size="lg" className="w-full" disabled={updating} onClick={advance}>
             {updating ? "Updating…" : STATUS_BUTTON[ride.next_status]}
           </Button>
         )}
@@ -103,16 +107,16 @@ export default function RidePage() {
 
       {ride.can_check_in && <CheckinCard bookingId={ride.my_booking!.id} onDone={loadRide} />}
       {ride.my_checkin && (
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-          Thanks for checking in! You rated this ride {ride.my_checkin.rating}/5.
+        <section className="rounded-[16px] bg-concrete p-5 text-road">
+          Thanks for checking in. You rated this ride {ride.my_checkin.rating} out of 5.
         </section>
       )}
 
-      <section className="space-y-4 rounded-2xl border bg-background p-5">
-        <h2 className="font-semibold">Who&apos;s riding</h2>
+      <section className="space-y-4 rounded-[16px] bg-concrete p-5">
+        <h2 className="text-[28px]">Who&apos;s riding</h2>
         <Person person={ride.driver} label="Driver" />
         {ride.riders.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No riders yet.</p>
+          <p className="text-tarmac">No riders yet. Open seats show as dashed squares above.</p>
         ) : (
           ride.riders.map((r) => <Person key={r.id} person={r} label="Rider" />)
         )}
@@ -136,7 +140,7 @@ function Chat({
   const [body, setBody] = useState("");
   const [sending, setSending] = useState(false);
   const lastId = useRef(0);
-  const bottom = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const onStatusRef = useRef(onStatus);
 
   useEffect(() => {
@@ -166,8 +170,9 @@ function Chat({
     return () => clearInterval(timer);
   }, [poll]);
 
+  // Keep the newest message in view (instant jump, no smooth scrolling: motion is reserved).
   useEffect(() => {
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    if (list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [messages.length]);
 
   async function send(e: React.FormEvent) {
@@ -186,22 +191,22 @@ function Chat({
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border bg-background">
-      <h2 className="border-b px-5 py-3 font-semibold">Ride group chat</h2>
-      <div className="max-h-96 min-h-40 space-y-2 overflow-y-auto px-4 py-4">
-        {messages.length === 0 && <p className="py-6 text-center text-sm text-muted-foreground">No messages yet. Say hi 👋</p>}
+    <section className="overflow-hidden rounded-[16px] border-2 border-road bg-background">
+      <h2 className="border-b-2 border-road px-5 py-4 text-[28px]">Ride group chat</h2>
+      <div ref={list} className="max-h-96 min-h-40 space-y-2 overflow-y-auto px-4 py-4" aria-live="polite">
+        {messages.length === 0 && <p className="mx-auto py-6 text-center text-tarmac">No messages yet. Say hello to your ride group.</p>}
         {messages.map((m) =>
           m.is_system ? (
-            <p key={m.id} className="py-1 text-center text-xs text-muted-foreground">
-              <span className="rounded-full bg-muted px-3 py-1">{m.body}</span>
+            <p key={m.id} className="mx-auto py-1 text-center text-sm text-tarmac">
+              {m.body}
             </p>
           ) : (
             <div key={m.id} className={cn("flex flex-col", m.user_id === myId ? "items-end" : "items-start")}>
-              {m.user_id !== myId && <span className="mb-0.5 text-xs text-muted-foreground">{m.user_name}</span>}
+              {m.user_id !== myId && <span className="mb-0.5 text-sm font-bold text-road">{m.user_name}</span>}
               <p
                 className={cn(
-                  "max-w-[80%] rounded-2xl px-3 py-2 text-sm wrap-break-word",
-                  m.user_id === myId ? "bg-primary text-primary-foreground" : "bg-muted",
+                  "max-w-[80%] rounded-[16px] px-4 py-2.5 wrap-break-word",
+                  m.user_id === myId ? "bg-road text-white" : "bg-concrete text-road",
                 )}
               >
                 {m.body}
@@ -209,11 +214,10 @@ function Chat({
             </div>
           ),
         )}
-        <div ref={bottom} />
       </div>
-      <form onSubmit={send} className="flex gap-2 border-t p-3">
-        <Input value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message the group" maxLength={1000} className="h-10" />
-        <Button type="submit" size="icon" className="size-10" disabled={sending || !body.trim()} aria-label="Send">
+      <form onSubmit={send} className="flex gap-2 border-t-2 border-road p-3">
+        <Input value={body} onChange={(e) => setBody(e.target.value)} placeholder="Message the group" aria-label="Message" maxLength={1000} />
+        <Button type="submit" size="icon" disabled={sending || !body.trim()} aria-label="Send message">
           <SendIcon />
         </Button>
       </form>
@@ -234,7 +238,7 @@ function CheckinCard({ bookingId, onDone }: { bookingId: number; onDone: () => v
         method: "POST",
         body: { rating, attended, useful_connection: useful },
       });
-      toast.success("Checked in — thank you!");
+      toast.success("Checked in. Thank you!");
       onDone();
     } catch (e) {
       toast.error(errorMessage(e));
@@ -243,28 +247,36 @@ function CheckinCard({ bookingId, onDone }: { bookingId: number; onDone: () => v
   }
 
   return (
-    <section className="space-y-4 rounded-2xl border-2 border-primary/30 bg-background p-5">
+    <section className="space-y-4 rounded-[16px] border-2 border-road p-5">
       <div>
-        <h2 className="font-semibold">How did it go?</h2>
-        <p className="text-sm text-muted-foreground">Your check-in helps sponsors fund more seats.</p>
+        <h2 className="text-[28px]">How did it go?</h2>
+        <p className="mt-1 text-tarmac">Your check-in shows sponsors their seats got someone to an opportunity.</p>
       </div>
       <div className="flex gap-1" role="radiogroup" aria-label="Rating">
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n} stars`} onClick={() => setRating(n)} className="p-1">
-            <StarIcon className={cn("size-8", n <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40")} />
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={rating === n}
+            aria-label={`${n} ${n === 1 ? "star" : "stars"}`}
+            onClick={() => setRating(n)}
+            className="grid size-11 place-items-center rounded-[10px]"
+          >
+            <StarIcon className={cn("size-8 stroke-road", n <= rating ? "fill-danfo" : "fill-transparent")} />
           </button>
         ))}
       </div>
-      <div className="space-y-3">
-        <Label className="flex items-center gap-2.5 text-sm font-normal">
-          <Checkbox checked={attended} onCheckedChange={(c) => setAttended(c === true)} /> I attended
+      <div className="space-y-1">
+        <Label className="flex min-h-11 items-center gap-3 text-base font-normal">
+          <Checkbox checked={attended} onCheckedChange={(c) => setAttended(c === true)} className="size-5 border-2 border-road" /> I attended
         </Label>
-        <Label className="flex items-center gap-2.5 text-sm font-normal">
-          <Checkbox checked={useful} onCheckedChange={(c) => setUseful(c === true)} /> I made a useful connection
+        <Label className="flex min-h-11 items-center gap-3 text-base font-normal">
+          <Checkbox checked={useful} onCheckedChange={(c) => setUseful(c === true)} className="size-5 border-2 border-road" /> I made a useful connection
         </Label>
       </div>
-      <Button className="h-10 w-full" disabled={busy || rating === 0} onClick={submit}>
-        {busy ? "Submitting…" : rating === 0 ? "Pick a rating" : "Submit check-in"}
+      <Button size="lg" className="w-full" disabled={busy || rating === 0} onClick={submit}>
+        {busy ? "Checking in…" : rating === 0 ? "Pick a rating first" : "Check in"}
       </Button>
     </section>
   );

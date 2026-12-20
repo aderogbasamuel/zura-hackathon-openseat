@@ -11,7 +11,7 @@ import { api, errorMessage, type Event, type Meta, type User } from "@/lib/api";
 import { lagosLocalToUtcIso, naira } from "@/lib/format";
 
 const selectClass =
-  "h-9 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
+  "h-11 w-full rounded-[10px] border-2 border-transparent bg-concrete px-3 text-base text-road";
 
 /** Sponsor seats: choose seats + cap, see total, then mock pay. */
 export function SponsorDialog({
@@ -44,7 +44,7 @@ export function SponsorDialog({
         method: "POST",
         body: { event_id: event.id, seats_funded: seatsNum, cap_per_seat: Number(cap) },
       });
-      toast.success(`You funded ${seatsNum} seats to ${event.title} 🎉`);
+      toast.success(`${seatsNum} seats funded for ${event.title}`);
       close(false);
       onDone();
     } catch (e) {
@@ -73,14 +73,14 @@ export function SponsorDialog({
                   <option key={c} value={c}>{naira(c)}</option>
                 ))}
               </select>
-              <p className="text-xs text-muted-foreground">Covers any ride costing up to this amount.</p>
+              <p className="text-sm text-tarmac">Covers any ride that costs up to this amount.</p>
             </div>
-            <div className="flex items-baseline justify-between rounded-lg bg-muted px-3 py-2.5">
-              <span className="text-sm text-muted-foreground">Total</span>
-              <span className="text-xl font-bold">{naira(total)}</span>
+            <div className="flex items-baseline justify-between rounded-[10px] bg-concrete px-4 py-3">
+              <span className="text-tarmac">Total</span>
+              <span className="type-heading text-[28px]">{naira(total)}</span>
             </div>
-            <Button className="h-10 w-full" disabled={seatsNum < 1} onClick={() => setStep("pay")}>
-              Continue to payment
+            <Button className="w-full" disabled={seatsNum < 1} onClick={() => setStep("pay")}>
+              Fund {seatsNum} {seatsNum === 1 ? "seat" : "seats"}
             </Button>
           </div>
         ) : (
@@ -129,7 +129,7 @@ export function OfferRideDialog({
           direction: "to_event",
         },
       });
-      toast.success("Your ride is listed");
+      toast.success("Ride listed");
       onOpenChange(false);
       onDone();
     } catch (err) {
@@ -173,12 +173,12 @@ export function OfferRideDialog({
               <Input id="cost" type="number" inputMode="numeric" min={meta.min_cost_per_seat} max={maxCap} value={cost} onChange={(e) => setCost(e.target.value)} required />
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-tarmac">
             Fuel share only: {naira(meta.min_cost_per_seat)} up to{" "}
             {meta.bands.map((b) => `${naira(b.cap)} (${b.name})`).join(", ")} depending on distance.
           </p>
-          <Button type="submit" className="h-10 w-full" disabled={busy}>
-            {busy ? "Listing…" : "List my ride"}
+          <Button type="submit" className="w-full" disabled={busy}>
+            {busy ? "Listing your ride…" : "List my ride"}
           </Button>
         </form>
       </DialogContent>

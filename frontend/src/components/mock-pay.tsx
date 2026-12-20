@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2Icon, LockIcon } from "lucide-react";
+import { LockIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { naira } from "@/lib/format";
 
@@ -30,27 +30,25 @@ export function MockPay({
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border">
-      <div className="flex items-center justify-between bg-[#0b2a4a] px-4 py-3 text-white">
-        <span className="text-sm font-semibold">paystack <span className="opacity-60">(demo)</span></span>
-        <span className="text-xs opacity-80">OpenSeat</span>
+    <div className="overflow-hidden rounded-[16px] border-2 border-road">
+      <div className="flex items-center justify-between bg-road px-4 py-3 text-white">
+        <span className="font-bold font-stretch-110%">Paystack (demo)</span>
+        <span className="text-sm">OpenSeat</span>
       </div>
       <div className="space-y-4 p-4">
         <div>
-          <p className="text-sm text-muted-foreground">{description}</p>
-          <p className="text-3xl font-bold tracking-tight">{naira(amount)}</p>
+          <p className="text-sm text-tarmac">{description}</p>
+          <p className="type-display text-[40px]">{naira(amount)}</p>
         </div>
-        <div className="rounded-lg bg-muted px-3 py-2 font-mono text-sm text-muted-foreground">
-          •••• •••• •••• 4081 &nbsp; 12/29
-        </div>
-        <Button className="h-10 w-full bg-[#09a5db] text-white hover:bg-[#0894c4]" disabled={paying} onClick={pay}>
-          {paying ? <Loader2Icon className="animate-spin" /> : <LockIcon />}
-          {paying ? "Processing…" : `Pay ${naira(amount)}`}
+        <p className="rounded-[10px] bg-concrete px-3 py-2.5 text-tarmac">Card ending 4081 · expires 12/29</p>
+        <Button className="w-full" disabled={paying} onClick={pay}>
+          <LockIcon aria-hidden />
+          {paying ? "Processing payment…" : `Pay ${naira(amount)}`}
         </Button>
         <Button variant="ghost" className="w-full" disabled={paying} onClick={onCancel}>
           Cancel
         </Button>
-        <p className="text-center text-xs text-muted-foreground">Mock payment — no money moves.</p>
+        <p className="text-center text-sm text-tarmac">Mock payment. No money moves.</p>
       </div>
     </div>
   );

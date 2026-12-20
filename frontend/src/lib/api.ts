@@ -116,7 +116,13 @@ export interface Checkin {
   useful_connection: boolean;
 }
 
+export interface Seat {
+  kind: "driver" | "paid" | "sponsored" | "open";
+  initial: string | null;
+}
+
 export interface Ride {
+  seats: Seat[];
   id: number;
   event_id: number;
   pickup_area: string;

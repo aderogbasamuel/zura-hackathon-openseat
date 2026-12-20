@@ -128,9 +128,141 @@
     @apply font-sans;
   }
 }
-/* OpenSeat brand: deep green primary */
+/* ===================== Danfo design system (see CLAUDE.md) ===================== */
+
+@theme inline {
+  --color-danfo: #f7c600;
+  --color-road: #000000;
+  --color-kerb: #ffffff;
+  --color-concrete: #ecede8;
+  --color-tarmac: #4a4d52;
+  --color-go: #0e8a5f;
+  --color-stop: #c8102e;
+}
+
+/* Override the shadcn tokens with the Danfo palette. */
 :root {
-  --primary: oklch(0.52 0.14 160);
-  --primary-foreground: oklch(0.99 0 0);
-  --ring: oklch(0.52 0.14 160);
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --secondary: #ecede8;
+  --secondary-foreground: #000000;
+  --muted: #ecede8;
+  --muted-foreground: #4a4d52;
+  --accent: #ecede8;
+  --accent-foreground: #000000;
+  --destructive: #c8102e;
+  --border: #000000;
+  --input: #ecede8;
+  --ring: #000000;
+  --radius: 10px;
+}
+
+@layer base {
+  body {
+    color: var(--color-tarmac);
+    font-size: 16px;
+    line-height: 1.55;
+    font-weight: 400;
+    font-stretch: 100%;
+  }
+  /* Display: signage lettering */
+  h1,
+  h2 {
+    color: var(--color-road);
+    font-weight: 800;
+    font-stretch: 125%;
+    letter-spacing: -0.02em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  h3 {
+    color: var(--color-road);
+    font-weight: 700;
+    font-stretch: 110%;
+    line-height: 1.2;
+  }
+  p {
+    max-width: 70ch;
+  }
+}
+
+/* Type helpers for non-heading elements (prices, big numbers). */
+.type-display {
+  color: var(--color-road);
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.type-heading {
+  color: var(--color-road);
+  font-weight: 700;
+  font-stretch: 110%;
+}
+
+/* Focus: 2px road outline, 2px offset (unlayered, so it beats component outline-none). */
+:focus-visible {
+  outline: 2px solid var(--color-road);
+  outline-offset: 2px;
+}
+
+/* The one stripe: bottom of the hero and of event headers only. */
+.danfo-stripe {
+  height: 12px;
+  background: repeating-linear-gradient(-45deg, #000 0 12px, #f7c600 12px 24px);
+}
+
+/* Motion: seat claim (150ms) and one hero entrance. Nothing else moves. */
+@keyframes seat-claim {
+  from {
+    transform: scale(0.6);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seat-claimed {
+    animation: seat-claim 150ms ease-out;
+  }
+  .hero-rise {
+    animation: hero-rise 500ms ease-out both;
+  }
+}
+[data-slot="dialog-content"],
+[data-slot="dialog-overlay"] {
+  animation: none !important;
+}
+
+/* Toasts: hard 2px border, no shadow; success = go, error = stop. */
+[data-sonner-toast] {
+  border: 2px solid #000 !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+  font-size: 16px !important;
+}
+[data-sonner-toast][data-type="success"] {
+  background: var(--color-go) !important;
+  color: #000 !important;
+}
+[data-sonner-toast][data-type="error"] {
+  background: var(--color-stop) !important;
+  color: #fff !important;
 }

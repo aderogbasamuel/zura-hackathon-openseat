@@ -3,15 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeftIcon, CalendarIcon, ClockIcon, MapPinIcon, SparklesIcon, UsersIcon } from "lucide-react";
+import { CalendarIcon, ClockIcon, MapPinIcon } from "lucide-react";
 import { toast } from "sonner";
-import { EmptyState, Loading, LoginPrompt, Page, Person } from "@/components/bits";
+import { EmptyState, GoPill, Loading, LoginPrompt, MentorTag, Page, VerifiedBadge } from "@/components/bits";
 import { OfferRideDialog, PayDialog, SponsorDialog } from "@/components/event-dialogs";
-import { Badge } from "@/components/ui/badge";
+import { SeatRow, Stripe } from "@/components/seat-row";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage, type Booking, type Event, type Meta, type Ride } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { CATEGORY_STYLE, formatDateTime, naira } from "@/lib/format";
+import { CATEGORY_LABEL, formatDateTime, naira } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export default function EventPage() {
@@ -63,7 +63,7 @@ export default function EventPage() {
       method: "POST",
       body: { seat_type: seatType },
     });
-    toast.success(seatType === "sponsored" ? "Sponsored seat confirmed 🎉" : "Seat booked");
+    toast.success(seatType === "sponsored" ? "Seat claimed" : "Seat booked");
     router.push(`/rides/${r.ride_id}`);
   }
 
@@ -87,84 +87,71 @@ export default function EventPage() {
     }
   }
 
-  if (error) return <Page><EmptyState title="Couldn't load this event">{error}</EmptyState></Page>;
+  if (error) return <Page><EmptyState title="We couldn't load this event">{error}</EmptyState></Page>;
   if (!event) return <Page><Loading /></Page>;
 
   const canBook = user && user.role !== "sponsor";
+  const seatsLeft = event.sponsored_seats_left;
 
   return (
-    <Page className="space-y-6">
-      <Link href="/events" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeftIcon className="size-4" /> All events
-      </Link>
-
-      {/* Event header */}
-      <section className="overflow-hidden rounded-2xl border bg-background shadow-sm">
-        <div className={cn("relative bg-linear-to-br px-5 pt-6 pb-5 text-white", CATEGORY_STYLE[event.category] ?? "from-gray-500 to-gray-700")}>
-          <div className="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-white/10" />
-          <span className="relative inline-flex rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-medium capitalize backdrop-blur">
-            {event.category}
-          </span>
-          <h1 className="relative mt-3 text-2xl font-bold leading-tight tracking-tight sm:text-3xl">{event.title}</h1>
-          <p className="relative mt-1 text-sm text-white/85">Organised by {event.organizer_name}</p>
-        </div>
-        <div className="grid gap-3 p-5 sm:grid-cols-2">
-          <Detail icon={<CalendarIcon className="size-4" />} label="When" value={formatDateTime(event.starts_at)} />
-          <Detail icon={<MapPinIcon className="size-4" />} label="Where" value={`${event.venue}, ${event.area}`} />
-          {event.description && <p className="text-sm text-muted-foreground sm:col-span-2">{event.description}</p>}
-        </div>
-      </section>
-
-      {/* Sponsored pool */}
-      <section className="relative overflow-hidden rounded-2xl bg-linear-to-br from-emerald-600 to-teal-700 p-5 text-white shadow-sm">
-        <SparklesIcon className="pointer-events-none absolute top-4 right-4 size-16 text-white/10" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p className="text-5xl font-bold tabular-nums tracking-tight" key={event.sponsored_seats_left}>
-              <span className="inline-block animate-in fade-in zoom-in-95 duration-500">{event.sponsored_seats_left}</span>
-            </p>
-            <p className="mt-1 font-medium">sponsored seats available</p>
-            <p className="text-sm text-white/80">Free rides for students and jobseekers, paid for by sponsors.</p>
+    <main className="flex-1">
+      {/* Yellow header block: the one big yellow area on this screen */}
+      <section className="bg-danfo">
+        <div className="mx-auto max-w-3xl px-4 pt-6 pb-8">
+          <Link href="/events" className="inline-flex h-11 items-center font-bold text-road underline underline-offset-4">
+            All events
+          </Link>
+          <p className="mt-2 font-bold text-road">
+            {CATEGORY_LABEL[event.category] ?? event.category} · by {event.organizer_name}
+          </p>
+          <h1 className="mt-2 text-[40px] sm:text-[64px]">{event.title}</h1>
+          <div className="mt-4 space-y-1 text-road">
+            <p className="flex items-center gap-2"><CalendarIcon className="size-5" aria-hidden />{formatDateTime(event.starts_at)}</p>
+            <p className="flex items-center gap-2"><MapPinIcon className="size-5" aria-hidden />{event.venue}, {event.area}</p>
           </div>
-          {user?.role === "sponsor" && meta && (
-            <Button className="h-11 bg-white px-5 text-emerald-800 hover:bg-white/90" onClick={() => setDialog("sponsor")}>
-              Sponsor seats
-            </Button>
-          )}
-          {user?.role === "driver" && meta && (
-            <Button className="h-11 bg-white px-5 text-emerald-800 hover:bg-white/90" onClick={() => setDialog("offer")}>
-              Offer a ride
-            </Button>
-          )}
-        </div>
-      </section>
-
-      {/* Rides */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold">Rides to this event</h2>
-            {user && rides && (
-              <p className="text-sm text-muted-foreground">
-                {rides.length} {rides.length === 1 ? "ride" : "rides"}
-                {area ? ` from ${area}` : ""}
-              </p>
+          <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <p className="type-display text-[40px] sm:text-[64px]">
+              {seatsLeft} <span className="block text-[20px] sm:text-[28px]">sponsored {seatsLeft === 1 ? "seat" : "seats"} available</span>
+            </p>
+            {user?.role === "sponsor" && meta && (
+              <Button size="lg" onClick={() => setDialog("sponsor")}>Sponsor seats</Button>
+            )}
+            {user?.role === "driver" && meta && (
+              <Button size="lg" onClick={() => setDialog("offer")}>Offer a ride</Button>
             )}
           </div>
-          {user && meta && (
-            <select
-              aria-label="Filter by pickup area"
-              className="h-9 rounded-lg border border-input bg-background px-3 text-sm shadow-xs"
-              value={area}
-              onChange={(e) => setArea(e.target.value)}
-            >
-              <option value="">All pickup areas</option>
-              {meta.areas.map((a) => (
-                <option key={a.name} value={a.name}>{a.name}</option>
-              ))}
-            </select>
-          )}
         </div>
+        <Stripe />
+      </section>
+
+      <div className="mx-auto max-w-3xl space-y-4 px-4 py-6">
+        <div>
+          <h2 className="text-[28px]">Rides to this event</h2>
+          {event.description && <p className="mt-1 text-tarmac">{event.description}</p>}
+        </div>
+
+        {/* Area filter as pill tabs */}
+        {user && meta && (
+          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Filter by pickup area">
+            {[{ name: "" }, ...meta.areas].map((a) => {
+              const active = area === a.name;
+              return (
+                <button
+                  key={a.name || "all"}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setArea(a.name)}
+                  className={cn(
+                    "h-11 shrink-0 rounded-full border-2 border-road px-4 font-bold whitespace-nowrap font-stretch-110%",
+                    active ? "bg-road text-white" : "bg-background text-road hover:bg-concrete",
+                  )}
+                >
+                  {a.name || "All areas"}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {authLoading ? (
           <Loading />
@@ -173,64 +160,28 @@ export default function EventPage() {
         ) : rides === null ? (
           <Loading />
         ) : rides.length === 0 ? (
-          <EmptyState title={area ? `No rides from ${area} yet` : "No rides yet"}>
-            {user.role === "driver" ? "Be the first to offer one." : "Check back soon — drivers add rides daily."}
+          <EmptyState title={area ? `No rides from ${area} yet.` : "No rides yet."}>
+            {area
+              ? "Try another area, or check back tomorrow."
+              : user.role === "driver"
+                ? "Going anyway? Offer the first ride."
+                : "Drivers add rides every day. Check back soon."}
           </EmptyState>
         ) : (
-          rides.map((ride) => (
-            <article
-              key={ride.id}
-              className={cn(
-                "overflow-hidden rounded-2xl border bg-background shadow-sm",
-                ride.sponsored_claimable && "border-emerald-300",
-              )}
-            >
-              {ride.sponsored_claimable && (
-                <div className="flex items-center gap-1.5 bg-emerald-50 px-4 py-1.5 text-xs font-medium text-emerald-800">
-                  <SparklesIcon className="size-3.5" /> Sponsored seat available
-                </div>
-              )}
-              <div className="space-y-4 p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <Person person={ride.driver} label="Driver" />
-                  <div className="shrink-0 text-right">
-                    <p className="text-lg font-bold leading-none">{naira(ride.cost_per_seat)}</p>
-                    <p className="mt-1 text-xs text-muted-foreground">per seat</p>
-                  </div>
-                </div>
-
-                <div className="flex flex-wrap gap-2 text-xs">
-                  <Chip icon={<MapPinIcon className="size-3.5" />}>From {ride.pickup_area}</Chip>
-                  <Chip icon={<ClockIcon className="size-3.5" />}>{formatDateTime(ride.departs_at)}</Chip>
-                  <Chip icon={<UsersIcon className="size-3.5" />}>
-                    {ride.seats_left} of {ride.seats_total} seats left
-                  </Chip>
-                  <Badge variant="outline" className="capitalize">{ride.band} trip</Badge>
-                </div>
-
-                {ride.is_my_ride || ride.my_booking ? (
-                  <Button variant="outline" className="h-10 w-full" nativeButton={false} render={<Link href={`/rides/${ride.id}`} />}>
-                    {ride.is_my_ride ? "Your ride — open group" : "You're booked — open ride group"}
-                  </Button>
-                ) : canBook && ride.seats_left > 0 ? (
-                  <div className="flex flex-col gap-2 sm:flex-row">
-                    {ride.sponsored_claimable && (
-                      <Button className="h-11 flex-1 bg-emerald-600 text-base hover:bg-emerald-700" disabled={claiming !== null} onClick={() => claim(ride)}>
-                        {claiming === ride.id ? "Claiming…" : "Claim sponsored seat"}
-                      </Button>
-                    )}
-                    <Button variant="outline" className="h-11 flex-1 text-base" disabled={claiming !== null} onClick={() => setPayRide(ride)}>
-                      Pay {naira(ride.cost_per_seat)}
-                    </Button>
-                  </div>
-                ) : ride.seats_left === 0 ? (
-                  <p className="rounded-lg bg-muted px-3 py-2 text-center text-sm text-muted-foreground">This ride is full.</p>
-                ) : null}
-              </div>
-            </article>
-          ))
+          <div className="space-y-4">
+            {rides.map((ride) => (
+              <RideCard
+                key={ride.id}
+                ride={ride}
+                canBook={!!canBook}
+                claiming={claiming}
+                onClaim={() => claim(ride)}
+                onPay={() => setPayRide(ride)}
+              />
+            ))}
+          </div>
         )}
-      </section>
+      </div>
 
       {meta && user?.role === "sponsor" && (
         <SponsorDialog open={dialog === "sponsor"} onOpenChange={(o) => setDialog(o ? "sponsor" : null)} event={event} meta={meta} onDone={loadEvent} />
@@ -252,27 +203,74 @@ export default function EventPage() {
         description={payRide ? `Seat with ${payRide.driver.name.split(" ")[0]} from ${payRide.pickup_area}` : ""}
         onPaid={payAndBook}
       />
-    </Page>
+    </main>
   );
 }
 
-function Detail({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
+function RideCard({
+  ride,
+  canBook,
+  claiming,
+  onClaim,
+  onPay,
+}: {
+  ride: Ride;
+  canBook: boolean;
+  claiming: number | null;
+  onClaim: () => void;
+  onPay: () => void;
+}) {
   return (
-    <div className="flex items-start gap-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">{icon}</span>
-      <div>
-        <p className="text-xs text-muted-foreground">{label}</p>
-        <p className="text-sm font-medium">{value}</p>
+    <article className="space-y-4 rounded-[16px] border-2 border-road bg-background p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-[20px]">{ride.driver.name}</h3>
+            {ride.driver.verified && <VerifiedBadge />}
+          </div>
+          {ride.driver.occupation && <p className="text-tarmac">{ride.driver.occupation}</p>}
+        </div>
+        <div className="shrink-0 text-right">
+          {ride.sponsored_claimable ? (
+            <GoPill>Sponsored seat available</GoPill>
+          ) : (
+            <p className="type-heading text-[20px]">{naira(ride.cost_per_seat)}</p>
+          )}
+        </div>
       </div>
-    </div>
-  );
-}
 
-function Chip({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-      {icon}
-      {children}
-    </span>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-tarmac">
+        <span className="flex items-center gap-1.5"><MapPinIcon className="size-4" aria-hidden />From {ride.pickup_area}</span>
+        <span className="flex items-center gap-1.5"><ClockIcon className="size-4" aria-hidden />{formatDateTime(ride.departs_at)}</span>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <SeatRow seats={ride.seats} />
+        <span className="text-sm text-tarmac">
+          {ride.seats_left} of {ride.seats_total} {ride.seats_total === 1 ? "seat" : "seats"} open
+        </span>
+      </div>
+
+      {ride.mentor_tag && <MentorTag tag={ride.mentor_tag} />}
+
+      {ride.is_my_ride || ride.my_booking ? (
+        <Button variant="outline" className="w-full" nativeButton={false} render={<Link href={`/rides/${ride.id}`} />}>
+          Open your ride group
+        </Button>
+      ) : canBook && ride.seats_left > 0 ? (
+        <div className="flex flex-col gap-2 sm:flex-row">
+          {ride.sponsored_claimable && (
+            <Button size="lg" className="flex-1" disabled={claiming !== null} onClick={onClaim}>
+              {claiming === ride.id ? "Claiming your seat…" : "Claim sponsored seat"}
+            </Button>
+          )}
+          <Button size="lg" variant="outline" className="flex-1" disabled={claiming !== null} onClick={onPay}>
+            Pay {naira(ride.cost_per_seat)}
+          </Button>
+        </div>
+      ) : ride.seats_left === 0 ? (
+        <p className="rounded-[10px] bg-concrete px-3 py-2.5 text-center text-tarmac">This car is full. Try another ride.</p>
+      ) : null}
+    </article>
   );
 }
